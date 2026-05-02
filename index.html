@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Artisan Wholesale</title>
+
+<style>
+body {
+  margin:0;
+  font-family: system-ui, -apple-system;
+  background:#f6f3ef;
+  color:#2b2b2b;
+}
+
+.app {
+  display:flex;
+  height:100vh;
+}
+
+.sidebar {
+  width:220px;
+  background:#fff;
+  border-right:1px solid #ddd;
+  padding:20px;
+}
+
+.sidebar h2 {
+  margin-bottom:20px;
+}
+
+.sidebar button {
+  display:block;
+  width:100%;
+  margin:8px 0;
+  padding:10px;
+  border:none;
+  background:none;
+  text-align:left;
+  cursor:pointer;
+}
+
+.sidebar button.active {
+  background:#eee;
+  border-radius:6px;
+}
+
+.main {
+  flex:1;
+  padding:20px;
+  overflow:auto;
+}
+
+.card {
+  background:#fff;
+  padding:16px;
+  border-radius:10px;
+  margin-bottom:16px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.05);
+}
+
+.grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+  gap:16px;
+}
+
+button.primary {
+  background:#c85d2b;
+  color:white;
+  padding:10px 16px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+input {
+  padding:10px;
+  margin:6px 0;
+  width:100%;
+}
+
+.login {
+  max-width:300px;
+  margin:100px auto;
+}
+
+.table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+.table th, .table td {
+  padding:10px;
+  border-bottom:1px solid #ddd;
+}
+
+.badge {
+  padding:4px 8px;
+  border-radius:6px;
+  font-size:12px;
+}
+
+.green { background:#d6f5e1; }
+.red { background:#ffd6d6; }
+.orange { background:#ffe6cc; }
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<script>
+const state = {
+  user: null,
+  page: "dashboard"
+};
+
+const users = [
+  { username:"admin", password:"admin123", role:"admin" },
+  { username:"client", password:"client123", role:"client" }
+];
+
+const data = {
+  inventory:[
+    {name:"Yirgacheffe", stock:450, status:"ok"},
+    {name:"Huila Pink Bourbon", stock:85, status:"critical"},
+    {name:"Santos Brazil", stock:180, status:"low"}
+  ],
+  orders:[
+    {id:1, name:"Morning Mist Cafe", total:482},
+    {id:2, name:"Grindhouse", total:310}
+  ],
+  products:[
+    {name:"Yirgacheffe Gedeb", price:14.5},
+    {name:"Huila Reserva", price:12.2}
+  ]
+};
+
+function loginView() {
+  return `
+    <div class="login card">
+      <h2>Login</h2>
+      <input id="user" placeholder="Username"/>
+      <input id="pass" type="password" placeholder="Password"/>
+      <button class="primary" onclick="login()">Login</button>
+      <p style="font-size:12px;margin-top:10px;">
+        admin/admin123 or client/client123
+      </p>
+    </div>
+  `;
+}
+
+function dashboardView() {
+  return `
+    <div class="topbar">
+      <h2>Dashboard</h2>
+      <button onclick="logout()">Logout</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">Revenue<br><b>$12,482</b></div>
+      <div class="card">Active Roasts<br><b>24</b></div>
+      <div class="card">In Transit<br><b>18</b></div>
+      <div class="card">Inventory Health<br><b>92%</b></div>
+    </div>
+  `;
+}
+
+function inventoryView() {
+  return `
+    <h2>Inventory</h2>
+    <table class="table">
+      <tr><th>Name</th><th>Stock</th><th>Status</th></tr>
+      ${data.inventory.map(i => `
+        <tr>
+          <td>${i.name}</td>
+          <td>${i.stock} kg</td>
+          <td><span class="badge ${
+            i.status==="ok"?"green":
+            i.status==="low"?"orange":"red"
+          }">${i.status}</span></td>
+        </tr>
+      `).join("")}
+    </table>
+  `;
+}
+
+function ordersView() {
+  return `
+    <h2>Orders</h2>
+    ${data.orders.map(o=>`
+      <div class="card">
+        <b>${o.name}</b><br/>
+        $${o.total}
+      </div>
+    `).join("")}
+  `;
+}
+
+function catalogView() {
+  return `
+    <h2>Catalog</h2>
+    <div class="grid">
+      ${data.products.map(p=>`
+        <div class="card">
+          <b>${p.name}</b><br/>
+          $${p.price}/lb
+          ${state.user.role==="client"
+            ? `<br/><button class="primary">Add</button>`
+            : ""
+          }
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function layout(content) {
+  return `
+  <div class="app">
+    <div class="sidebar">
+      <h2>Artisan</h2>
+      <button onclick="nav('dashboard')" class="${state.page==='dashboard'?'active':''}">Dashboard</button>
+      <button onclick="nav('inventory')" class="${state.page==='inventory'?'active':''}">Inventory</button>
+      <button onclick="nav('orders')" class="${state.page==='orders'?'active':''}">Orders</button>
+      <button onclick="nav('catalog')" class="${state.page==='catalog'?'active':''}">Catalog</button>
+    </div>
+    <div class="main">
+      ${content}
+    </div>
+  </div>
+  `;
+}
+
+function render() {
+  const app = document.getElementById("app");
+
+  if (!state.user) {
+    app.innerHTML = loginView();
+    return;
+  }
+
+  let pageContent = "";
+  switch(state.page) {
+    case "dashboard": pageContent = dashboardView(); break;
+    case "inventory": pageContent = inventoryView(); break;
+    case "orders": pageContent = ordersView(); break;
+    case "catalog": pageContent = catalogView(); break;
+  }
+
+  app.innerHTML = layout(pageContent);
+}
+
+function login() {
+  const u = document.getElementById("user").value;
+  const p = document.getElementById("pass").value;
+
+  const found = users.find(x=>x.username===u && x.password===p);
+  if (found) {
+    state.user = found;
+    render();
+  } else {
+    alert("Invalid credentials");
+  }
+}
+
+function logout() {
+  state.user = null;
+  render();
+}
+
+function nav(page) {
+  state.page = page;
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
